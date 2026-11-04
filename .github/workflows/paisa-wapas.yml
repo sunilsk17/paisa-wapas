@@ -1,0 +1,59 @@
+name: Paisa Wapas
+
+on:
+  push:
+    paths: ["paisa-wapas/**", ".github/workflows/paisa-wapas.yml"]
+  pull_request:
+    paths: ["paisa-wapas/**", ".github/workflows/paisa-wapas.yml"]
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: paisa-wapas
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: paisa-wapas/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+        env:
+          CI: "true"
+
+  # Opt-in: set repository variable DEPLOY_PAGES=true and Pages source "GitHub Actions".
+  deploy-pages:
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_PAGES == 'true'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: paisa-wapas/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: paisa-wapas/dist
+      - id: deployment
+        uses: actions/deploy-pages@v4
