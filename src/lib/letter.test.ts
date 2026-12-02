@@ -135,7 +135,7 @@ describe("letter to the bank", () => {
 
 describe("helpers", () => {
   it("formats amounts that parse and keeps anything else as typed", () => {
-    expect(amountText({ ...EMPTY_DETAILS, amount: "1500.5" })).toBe("₹1,500.5");
+    expect(amountText({ ...EMPTY_DETAILS, amount: "1500.5" })).toBe("₹1,500.50");
     expect(amountText({ ...EMPTY_DETAILS, amount: " about 2k " })).toBe("about 2k");
     expect(amountText({ ...EMPTY_DETAILS, amount: "  " })).toBeNull();
   });

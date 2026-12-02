@@ -1,8 +1,9 @@
-const inr = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
+const wholeRupees = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+const withPaise = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** 150000 -> "₹1,50,000" (Indian digit grouping). */
+/** 150000 -> "₹1,50,000" and 2500.5 -> "₹2,500.50" (Indian digit grouping). */
 export function rupees(amount: number): string {
-  return `₹${inr.format(amount)}`;
+  return `₹${(Number.isInteger(amount) ? wholeRupees : withPaise).format(amount)}`;
 }
 
 /**

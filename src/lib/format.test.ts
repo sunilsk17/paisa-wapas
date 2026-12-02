@@ -6,7 +6,8 @@ describe("rupees", () => {
     expect(rupees(100)).toBe("₹100");
     expect(rupees(1100)).toBe("₹1,100");
     expect(rupees(150000)).toBe("₹1,50,000");
-    expect(rupees(2500.5)).toBe("₹2,500.5");
+    expect(rupees(2500.5)).toBe("₹2,500.50");
+    expect(rupees(99.99)).toBe("₹99.99");
   });
 });
 
