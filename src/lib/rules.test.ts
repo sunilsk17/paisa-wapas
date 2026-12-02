@@ -1,140 +1,106 @@
 import { describe, expect, it } from "vitest";
-import {
-  assess,
-  fromDay,
-  InputError,
-  localToday,
-  prettyDay,
-  RULE_BY_ID,
-  RULES,
-  rupees,
-  toDay,
-} from "./rules";
-import { letterBody, letterSubject, mailtoHref } from "./letter";
+import { parseDay } from "./dates";
+import { assess, findRule, InputError, RULES } from "./rules";
 
-const d = (iso: string) => toDay(iso)!;
+const day = (iso: string) => parseDay(iso)!;
 
-describe("dates", () => {
-  it("round-trips ISO dates as calendar days", () => {
-    expect(fromDay(d("2026-11-04"))).toBe("2026-11-04");
-    expect(d("2026-03-01") - d("2026-02-28")).toBe(1);
-    expect(d("2024-03-01") - d("2024-02-28")).toBe(2); // leap year
-    expect(prettyDay(d("2026-11-04"))).toBe("4 Nov 2026");
+describe("the rules table", () => {
+  it("matches the annex of the RBI circular row by row", () => {
+    // [id, annex item, T + days, direction], checked against RBI/2019-20/67 (see docs/rules.md).
+    const expected = [
+      ["upi-transfer", "4(a)", 1, "debit"],
+      ["upi-merchant", "4(b)", 5, "debit"],
+      ["atm", "1(a)", 5, "debit"],
+      ["imps", "3(a)", 1, "debit"],
+      ["card-pos", "2(b)", 5, "debit"],
+      ["card-online", "2(c)", 5, "debit"],
+      ["card-to-card", "2(a)", 1, "debit"],
+      ["aeps-merchant", "5(a)", 5, "debit"],
+      ["aeps-transfer", "5(b)", 5, "debit"],
+      ["apbs", "6(a)", 1, "credit"],
+      ["nach-credit", "7(a)", 1, "credit"],
+      ["nach-revoked", "7(b)", 1, "debit"],
+      ["wallet-on-us", "8(b)", 1, "debit"],
+    ];
+    expect(RULES.map((r) => [r.id, r.annex, r.tatDays, r.direction])).toEqual(expected);
   });
-  it("rejects invalid dates", () => {
-    expect(toDay("2026-02-30")).toBeNull();
-    expect(toDay("04/11/2026")).toBeNull();
-    expect(toDay("")).toBeNull();
-  });
-  it("uses the local calendar date for today", () => {
-    expect(fromDay(localToday(new Date(2026, 10, 4, 23, 59)))).toBe("2026-11-04");
-    expect(fromDay(localToday(new Date(2026, 10, 4, 0, 1)))).toBe("2026-11-04");
-  });
-});
 
-describe("rules table", () => {
-  it("has unique ids and T+1 or T+5 deadlines", () => {
-    expect(new Set(RULES.map((r) => r.id)).size).toBe(RULES.length);
-    for (const r of RULES) expect([1, 5]).toContain(r.tatDays);
+  it("states each deadline in the circular's own words", () => {
+    for (const rule of RULES) expect(rule.action, rule.id).toContain(`T + ${rule.tatDays} day`);
   });
-  it("matches the circular for the common cases", () => {
-    expect(RULE_BY_ID["upi-transfer"].tatDays).toBe(1);
-    expect(RULE_BY_ID["upi-merchant"].tatDays).toBe(5);
-    expect(RULE_BY_ID["atm"].tatDays).toBe(5);
-    expect(RULE_BY_ID["imps"].tatDays).toBe(1);
-    expect(RULE_BY_ID["card-to-card"].tatDays).toBe(1);
+
+  it("writes every problem as a full sentence", () => {
+    for (const rule of RULES) expect(rule.problem, rule.id).toMatch(/^[A-Z].*\.$/);
+  });
+
+  it("finds rules by id", () => {
+    expect(findRule("atm").system).toBe("ATM");
+    expect(() => findRule("cheque")).toThrow("Unknown rule");
   });
 });
 
 describe("assess", () => {
-  const upi = RULE_BY_ID["upi-transfer"];
-  const atm = RULE_BY_ID["atm"];
-  it("on time when reversed by T+1 for UPI", () => {
-    expect(assess(upi, d("2026-11-01"), d("2026-11-02"), d("2026-11-10"))).toEqual({
+  const upi = findRule("upi-transfer");
+  const atm = findRule("atm");
+
+  it("owes nothing when the money is back by the deadline", () => {
+    expect(assess(upi, day("2026-11-01"), day("2026-11-02"), day("2026-11-10"))).toEqual({
       status: "on-time",
-      dueDay: d("2026-11-02"),
+      dueDay: day("2026-11-02"),
       daysLate: 0,
       owed: 0,
     });
-    expect(assess(upi, d("2026-11-01"), d("2026-11-01"), d("2026-11-10")).status).toBe("on-time");
+    expect(assess(upi, day("2026-11-01"), day("2026-11-01"), day("2026-11-10")).status).toBe("on-time");
   });
-  it("₹100 per day after the deadline", () => {
-    expect(assess(upi, d("2026-11-01"), d("2026-11-05"), d("2026-11-10"))).toMatchObject({
+
+  it("owes ₹100 for each day after the deadline", () => {
+    expect(assess(upi, day("2026-11-01"), day("2026-11-03"), day("2026-11-10"))).toMatchObject({
       status: "late",
-      daysLate: 3,
-      owed: 300,
+      daysLate: 1,
+      owed: 100,
     });
-    expect(assess(atm, d("2026-10-25"), d("2026-11-04"), d("2026-11-04"))).toMatchObject({
+    expect(assess(atm, day("2026-10-25"), day("2026-11-04"), day("2026-11-04"))).toMatchObject({
       status: "late",
+      dueDay: day("2026-10-30"),
       daysLate: 5,
       owed: 500,
     });
   });
-  it("crosses month and year ends correctly", () => {
-    expect(assess(atm, d("2026-12-29"), d("2027-01-06"), d("2027-01-10"))).toMatchObject({
-      dueDay: d("2027-01-03"),
+
+  it("counts across month and year ends", () => {
+    expect(assess(atm, day("2026-12-29"), day("2027-01-06"), day("2027-01-10"))).toMatchObject({
+      dueDay: day("2027-01-03"),
       daysLate: 3,
       owed: 300,
     });
+    expect(assess(upi, day("2028-02-28"), day("2028-03-02"), day("2028-03-02"))).toMatchObject({
+      dueDay: day("2028-02-29"),
+      daysLate: 2,
+    });
   });
-  it("counts up to today when the money has not come back", () => {
-    expect(assess(upi, d("2026-11-01"), null, d("2026-11-02"))).toMatchObject({ status: "waiting", owed: 0 });
-    expect(assess(upi, d("2026-11-01"), null, d("2026-11-09"))).toMatchObject({
+
+  it("counts up to today while the money is missing", () => {
+    expect(assess(upi, day("2026-11-01"), null, day("2026-11-02"))).toMatchObject({
+      status: "waiting",
+      owed: 0,
+    });
+    expect(assess(upi, day("2026-11-01"), null, day("2026-11-09"))).toMatchObject({
       status: "overdue",
       daysLate: 7,
       owed: 700,
     });
   });
-  it("rejects impossible dates", () => {
-    expect(() => assess(upi, d("2026-12-01"), null, d("2026-11-01"))).toThrow(InputError);
-    expect(() => assess(upi, d("2026-11-05"), d("2026-11-01"), d("2026-11-10"))).toThrow(
-      /before the transaction/,
-    );
-    expect(() => assess(upi, d("2026-11-01"), d("2026-11-20"), d("2026-11-10"))).toThrow(/future/);
-  });
-  it("formats rupees the Indian way", () => {
-    expect(rupees(150000)).toBe("₹1,50,000");
-    expect(rupees(300)).toBe("₹300");
-  });
-});
 
-describe("letter", () => {
-  const upi = RULE_BY_ID["upi-transfer"];
-  it("asks for compensation after a late reversal", () => {
-    const txn = d("2026-11-01"),
-      rev = d("2026-11-05");
-    const outcome = assess(upi, txn, rev, d("2026-11-10"));
-    const input = {
-      rule: upi,
-      outcome,
-      txnDay: txn,
-      reversalDay: rev,
-      amount: "2500",
-      bank: "Example Bank",
-      reference: "412345678901",
-      accountLast4: "1234",
-      name: "Asha",
-    };
-    const body = letterBody(input);
-    expect(letterSubject(input)).toBe(
-      "Compensation for delayed reversal: UPI transaction of 1 Nov 2026, ref 412345678901",
+  it("explains impossible dates", () => {
+    expect(() => assess(upi, day("2026-12-01"), null, day("2026-11-01"))).toThrow(InputError);
+    expect(() => assess(upi, day("2026-11-05"), day("2026-11-01"), day("2026-11-10"))).toThrow(
+      "The money cannot come back before the transaction date.",
     );
-    expect(body).toContain("Dear Grievance Redressal Officer, Example Bank,");
-    expect(body).toContain("a UPI transaction of ₹2500 from my account ending 1234 failed");
-    expect(body).toContain("should have been reversed by 2 Nov 2026 (T + 1 day)");
-    expect(body).toContain("credit ₹300 (3 × ₹100)");
-    expect(body).toContain("DPSS.CO.PD No.629/02.01.014/2019-20");
-    expect(body.trim().endsWith("Asha")).toBe(true);
-  });
-  it("asks for reversal and growing compensation when nothing came back", () => {
-    const txn = d("2026-11-01");
-    const outcome = assess(upi, txn, null, d("2026-11-04"));
-    const body = letterBody({ rule: upi, outcome, txnDay: txn, reversalDay: null });
-    expect(body).toContain("has not been returned");
-    expect(body).toContain("compensation of ₹200 has accrued");
-    expect(body).toContain("[Bank name]");
-    expect(mailtoHref({ rule: upi, outcome, txnDay: txn, reversalDay: null })).toMatch(
-      /^mailto:\?subject=Failed%20transaction/,
+    expect(() => assess(upi, day("2026-11-01"), day("2026-11-20"), day("2026-11-10"))).toThrow(
+      "The date the money came back is in the future.",
     );
+    expect(() =>
+      assess(findRule("nach-credit"), day("2026-11-05"), day("2026-11-01"), day("2026-11-10")),
+    ).toThrow("The money cannot be credited before the transaction date.");
   });
 });

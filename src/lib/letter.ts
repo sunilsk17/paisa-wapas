@@ -1,71 +1,136 @@
-import { CIRCULAR, PER_DAY, prettyDay, rupees, type Outcome, type Rule } from "./rules";
+import { formatDay, type Day } from "./dates";
+import { days, parseAmount, rupees } from "./format";
+import { CIRCULAR, COMPENSATION_PER_DAY, type Outcome, type Rule } from "./rules";
 
-export interface LetterInput {
+export const OMBUDSMAN_SCHEME = "Reserve Bank - Integrated Ombudsman Scheme, 2026";
+
+/** A failed transaction and what the circular says about it. */
+export interface Case {
   rule: Rule;
   outcome: Outcome;
-  txnDay: number;
-  reversalDay: number | null;
-  amount?: string;
-  bank?: string;
-  reference?: string;
-  accountLast4?: string;
-  name?: string;
+  txnDay: Day;
+  /** The day the money came back (or was credited), or null if it hasn't. */
+  settledDay: Day | null;
+  today: Day;
 }
 
-const or = (v: string | undefined, fallback: string) => (v && v.trim() ? v.trim() : fallback);
-
-export function letterSubject(i: LetterInput): string {
-  const what =
-    i.reversalDay === null ? "Failed transaction not reversed" : "Compensation for delayed reversal";
-  return `${what}: ${i.rule.system} transaction of ${prettyDay(i.txnDay)}${i.reference ? `, ref ${i.reference.trim()}` : ""}`;
+/** Optional details for the letters. Blank fields are left out or replaced by a placeholder. */
+export interface Details {
+  bank: string;
+  amount: string;
+  reference: string;
+  /** Last four digits of the account or card. */
+  account: string;
+  name: string;
 }
 
-/** A complaint the person can send to their bank's grievance team as it is. */
-export function letterBody(i: LetterInput): string {
-  const { rule, outcome } = i;
-  const lines: string[] = [];
-  lines.push(`Dear Grievance Redressal Officer, ${or(i.bank, "[Bank name]")},`, "");
-  const acct = i.accountLast4 ? ` from my account ending ${i.accountLast4.trim()}` : "";
-  const amount = i.amount
-    ? ` of ${i.amount.trim().startsWith("₹") ? i.amount.trim() : "₹" + i.amount.trim()}`
-    : "";
-  lines.push(
-    `On ${prettyDay(i.txnDay)}, a ${rule.system} transaction${amount}${acct} failed: ${rule.incident.charAt(0).toLowerCase()}${rule.incident.slice(1)}` +
-      (i.reference ? ` Transaction reference (UTR/RRN): ${i.reference.trim()}.` : ""),
+export const EMPTY_DETAILS: Details = { bank: "", amount: "", reference: "", account: "", name: "" };
+
+const PER_DAY = rupees(COMPENSATION_PER_DAY);
+
+const tidy = (text: string) => text.trim().replace(/\s+/g, " ");
+
+function capitalise(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "₹2,500" for amounts that parse, the text as typed for anything else, null when blank. */
+export function amountText(details: Details): string | null {
+  const typed = tidy(details.amount);
+  if (!typed) return null;
+  const amount = parseAmount(typed);
+  return amount === null ? typed : rupees(amount);
+}
+
+export function bankName(details: Details): string {
+  return tidy(details.bank) || "[Bank name]";
+}
+
+export function signature(details: Details): string {
+  return tidy(details.name) || "[Your name]";
+}
+
+/** The transaction as a bulleted list, shared by both letters. */
+export function transactionFacts(c: Case, details: Details): string[] {
+  const amount = amountText(details);
+  const account = tidy(details.account);
+  const reference = tidy(details.reference);
+  const settledLabel = c.rule.direction === "credit" ? "Credited on" : "Money returned on";
+  const settled = c.settledDay === null ? `not yet, as of ${formatDay(c.today)}` : formatDay(c.settledDay);
+  return [
+    `- Transaction: ${capitalise(c.rule.name)}`,
+    `- Date: ${formatDay(c.txnDay)}`,
+    ...(amount ? [`- Amount: ${amount}`] : []),
+    ...(account ? [`- Account: ending ${account}`] : []),
+    ...(reference ? [`- Reference (UTR/RRN): ${reference}`] : []),
+    `- What happened: ${c.rule.problem}`,
+    `- ${settledLabel}: ${settled}`,
+  ];
+}
+
+/** "this had to be reversed by 2 Nov 2026 (T + 1 day)" */
+function deadline(c: Case): string {
+  const verb = c.rule.direction === "credit" ? "credited to my account" : "reversed";
+  return `this had to be ${verb} by ${formatDay(c.outcome.dueDay)} (T + ${days(c.rule.tatDays)})`;
+}
+
+export function bankSubject(c: Case, details: Details): string {
+  const credit = c.rule.direction === "credit";
+  const settled = c.settledDay !== null;
+  const topic = settled
+    ? `Compensation for delayed ${credit ? "credit" : "reversal"}`
+    : credit
+      ? "Amount not credited"
+      : "Failed transaction not reversed";
+  const reference = tidy(details.reference);
+  return `${topic}: ${c.rule.name} of ${formatDay(c.txnDay)}${reference ? `, ref ${reference}` : ""}`;
+}
+
+/** A complaint to the bank's grievance team, ready to send as it is. */
+export function bankLetter(c: Case, details: Details): string {
+  const { rule, outcome } = c;
+  const credit = rule.direction === "credit";
+  const lines = [
+    `To: The Grievance Redressal Officer, ${bankName(details)}`,
     "",
-  );
-  if (i.reversalDay === null) {
+    "Dear Sir or Madam,",
+    "",
+    credit
+      ? "I am writing about a payment to my account that was not credited on time. The details are:"
+      : "I am writing about a failed transaction on my account. The details are:",
+    "",
+    ...transactionFacts(c, details),
+    "",
+    `Under RBI's circular on turn around time and customer compensation for failed transactions (${CIRCULAR.ref}, dated ${CIRCULAR.date}, annex item ${rule.annex}), ${deadline(c)}. The circular requires compensation of ${PER_DAY} for each day of delay after that, credited to the customer suo motu, without waiting for a complaint.`,
+    "",
+  ];
+
+  if (c.settledDay !== null) {
     lines.push(
-      `The amount has not been returned to my account as of today. Under RBI's framework (${CIRCULAR.ref}, dated ${CIRCULAR.date}), ` +
-        `this should have been reversed by ${prettyDay(outcome.dueDay)} (T + ${rule.tatDays} ${rule.tatDays === 1 ? "day" : "days"}), ` +
-        `and compensation of ${rupees(PER_DAY)} is payable for each day of delay after that.`,
-      "",
-      `As of today the delay is ${outcome.daysLate} ${outcome.daysLate === 1 ? "day" : "days"}, so compensation of ${rupees(outcome.owed)} has accrued and continues to grow by ${rupees(PER_DAY)} a day.`,
-      "",
-      "I request you to:",
-      "1. Reverse the failed transaction to my account immediately.",
-      `2. Credit the compensation of ${rupees(PER_DAY)} per day of delay up to the date of reversal, as the circular requires.`,
+      `It was ${credit ? "credited" : "reversed"} on ${formatDay(c.settledDay)}, ${days(outcome.daysLate)} late, and I have not received the compensation. Please credit ${rupees(outcome.owed)} (${days(outcome.daysLate)} × ${PER_DAY}) to my account.`,
     );
   } else {
+    const amount = amountText(details) ?? "the amount";
     lines.push(
-      `The amount was returned on ${prettyDay(i.reversalDay)}. Under RBI's framework (${CIRCULAR.ref}, dated ${CIRCULAR.date}), ` +
-        `it should have been reversed by ${prettyDay(outcome.dueDay)} (T + ${rule.tatDays} ${rule.tatDays === 1 ? "day" : "days"}). ` +
-        `The reversal was ${outcome.daysLate} ${outcome.daysLate === 1 ? "day" : "days"} late.`,
+      `As of ${formatDay(c.today)}, ${credit ? "the amount has not been credited" : "the money has not been returned"}, ${days(outcome.daysLate)} after the deadline. Compensation of ${rupees(outcome.owed)} has accrued so far, and it grows by ${PER_DAY} every day. Please:`,
       "",
-      `The circular requires compensation of ${rupees(PER_DAY)} per day of delay to be credited to the customer's account suo motu, without waiting for a complaint. ` +
-        `I have not received it. I request you to credit ${rupees(outcome.owed)} (${outcome.daysLate} × ${rupees(PER_DAY)}) to my account.`,
+      credit
+        ? "1. Credit the amount to my account immediately, or tell me when it was returned to the sender."
+        : `1. Return ${amount} to my account immediately.`,
+      `2. Credit compensation of ${PER_DAY} for each day of delay until the ${credit ? "amount is credited" : "money is returned"}.`,
     );
   }
+
   lines.push(
     "",
-    "Please reply within 30 days with the complaint reference number. If the matter is not resolved, I will approach the Reserve Bank - Integrated Ombudsman Scheme, 2021.",
+    `Please acknowledge this complaint with a reference number and resolve it within 30 days. If it is not resolved, I will take it to the RBI Ombudsman under the ${OMBUDSMAN_SCHEME}.`,
     "",
-    "Regards,",
-    or(i.name, "[Your name]"),
+    "Yours faithfully,",
+    signature(details),
   );
   return lines.join("\n");
 }
 
-export function mailtoHref(i: LetterInput): string {
-  return `mailto:?subject=${encodeURIComponent(letterSubject(i))}&body=${encodeURIComponent(letterBody(i))}`;
+export function mailtoLink(subject: string, body: string): string {
+  return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
