@@ -43,5 +43,5 @@ All notable changes to this project are listed here. The format follows
   AePS and wallet transactions under RBI's 2019 circular, and a complaint letter to copy, email or
   download.
 
-[1.0.0]: https://github.com/sunilsk17/paisa-wapas/compare/v0.1.0...v1.0.0
-[0.1.0]: https://github.com/sunilsk17/paisa-wapas/releases/tag/v0.1.0
+[1.0.0]: https://github.com/sunilsk17/paisa-wapas/releases/tag/v1.0.0
+[0.1.0]: https://github.com/sunilsk17/paisa-wapas/commit/a85b150127ffce77fef5901decee03ea6eb876c4
