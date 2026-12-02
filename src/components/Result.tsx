@@ -120,7 +120,7 @@ function Timeline({ c }: { c: Case }) {
           <br />
           {formatDay(txnDay)}
         </span>
-        {endDay !== txnDay ? (
+        {endDay > outcome.dueDay ? (
           <span className="text-right">
             {c.settledDay !== null ? words.end : "Today"}
             <br />

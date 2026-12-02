@@ -55,6 +55,7 @@ test.describe("the check", () => {
   test("ATM money still missing: compensation keeps growing", async ({ page }) => {
     await fillCase(page, "atm", "2026-10-25");
     await expect(page.getByTestId("owed")).toContainText("₹1,100");
+    await expect(page.getByTestId("timeline")).toContainText("Today10 Nov 2026");
     await expect(page.getByTestId("result")).toContainText("Not returned, and past the deadline");
     await expect(page.getByTestId("result")).toContainText(
       "It grows by ₹100 every day until the money is back.",
@@ -67,6 +68,9 @@ test.describe("the check", () => {
   test("still within the deadline: says when to come back", async ({ page }) => {
     await fillCase(page, "upi-merchant", "2026-11-08");
     await expect(page.getByTestId("result")).toContainText("Wait until 13 Nov 2026");
+    // The bar ends at the deadline, so "Today" isn't labelled at its right end.
+    await expect(page.getByTestId("timeline")).toContainText("Deadline13 Nov 2026");
+    await expect(page.getByTestId("timeline")).not.toContainText("Today");
     await expect(page.getByTestId("letter-section")).toHaveCount(0);
     await expect(page.getByTestId("escalation-section")).toHaveCount(0);
   });
