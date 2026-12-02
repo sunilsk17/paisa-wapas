@@ -1,15 +1,10 @@
-name: Paisa Wapas
+name: CI
 
 on:
   push:
-    paths: ["paisa-wapas/**", ".github/workflows/paisa-wapas.yml"]
+    branches: [main]
   pull_request:
-    paths: ["paisa-wapas/**", ".github/workflows/paisa-wapas.yml"]
   workflow_dispatch:
-
-defaults:
-  run:
-    working-directory: paisa-wapas
 
 jobs:
   test:
@@ -21,7 +16,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: paisa-wapas/package-lock.json
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -47,13 +41,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: paisa-wapas/package-lock.json
       - run: npm ci
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: paisa-wapas/dist
+          path: dist
       - id: deployment
         uses: actions/deploy-pages@v4
