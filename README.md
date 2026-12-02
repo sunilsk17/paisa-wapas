@@ -13,7 +13,7 @@ Everything runs in the browser. There are no accounts, cookies or analytics, and
 
 ## Why this exists (research summary)
 
-RBI's circular *Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems* (RBI/2019-20/67, DPSS.CO.PD No.629/02.01.014/2019-20, 20 September 2019) sets a deadline for each kind of failure. It also requires a flat ₹100 per day of delay, credited to the customer suo motu, without a complaint. Customers who don't get it can complain under the RBI Integrated Ombudsman Scheme, 2021.
+RBI's circular _Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems_ (RBI/2019-20/67, DPSS.CO.PD No.629/02.01.014/2019-20, 20 September 2019) sets a deadline for each kind of failure. It also requires a flat ₹100 per day of delay, credited to the customer suo motu, without a complaint. Customers who don't get it can complain under the RBI Integrated Ombudsman Scheme, 2021.
 
 Searches in November 2026 found news articles and bank blogs explaining the rule, with conflicting advice on whether you must claim it. They did not find a calculator or a complaint generator. Failed UPI and ATM transactions are an everyday annoyance, so the gap is a small, free, private tool that turns the rule into a number and a letter.
 
@@ -21,18 +21,18 @@ Sources: [RBI notification](https://www.rbi.org.in/Scripts/NotificationUser.aspx
 
 ## The rules implemented
 
-| System | Failure | Money back by |
-| --- | --- | --- |
-| UPI | Debited, beneficiary not credited (transfer) | T + 1 |
-| UPI | Debited, merchant didn't get confirmation | T + 5 |
-| ATM / micro-ATM | Debited, cash not dispensed | T + 5 |
-| IMPS | Debited, beneficiary not credited | T + 1 |
-| Card | PoS (card present) or online: debited, merchant didn't get confirmation | T + 5 |
-| Card | Card-to-card: beneficiary card not credited | T + 1 |
-| NACH | Credit delayed; or debit after the mandate was revoked | T + 1 |
-| APBS | Credit to beneficiary delayed | T + 1 |
-| AePS | Debited, merchant didn't get confirmation | T + 5 |
-| Wallet / prepaid (on-us) | Not credited, or merchant didn't get confirmation | T + 1 |
+| System                   | Failure                                                                 | Money back by |
+| ------------------------ | ----------------------------------------------------------------------- | ------------- |
+| UPI                      | Debited, beneficiary not credited (transfer)                            | T + 1         |
+| UPI                      | Debited, merchant didn't get confirmation                               | T + 5         |
+| ATM / micro-ATM          | Debited, cash not dispensed                                             | T + 5         |
+| IMPS                     | Debited, beneficiary not credited                                       | T + 1         |
+| Card                     | PoS (card present) or online: debited, merchant didn't get confirmation | T + 5         |
+| Card                     | Card-to-card: beneficiary card not credited                             | T + 1         |
+| NACH                     | Credit delayed; or debit after the mandate was revoked                  | T + 1         |
+| APBS                     | Credit to beneficiary delayed                                           | T + 1         |
+| AePS                     | Debited, merchant didn't get confirmation                               | T + 5         |
+| Wallet / prepaid (on-us) | Not credited, or merchant didn't get confirmation                       | T + 1         |
 
 How the rules are applied:
 
@@ -49,14 +49,14 @@ npm install
 npm run dev
 ```
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Dev server |
-| `npm run build` | Typecheck + static build to `dist/` |
-| `npm run preview` | Serve `dist/` on port 4174 |
-| `npm test` | 13 unit tests: dates, every deadline, month and year edges, letter text |
-| `npm run test:e2e` | 14 Playwright tests (desktop and mobile) with a fixed clock |
-| `npm run check` | All of the above |
+| Command            | What it does                                                            |
+| ------------------ | ----------------------------------------------------------------------- |
+| `npm run dev`      | Dev server                                                              |
+| `npm run build`    | Typecheck + static build to `dist/`                                     |
+| `npm run preview`  | Serve `dist/` on port 4174                                              |
+| `npm test`         | 13 unit tests: dates, every deadline, month and year edges, letter text |
+| `npm run test:e2e` | 14 Playwright tests (desktop and mobile) with a fixed clock             |
+| `npm run check`    | All of the above                                                        |
 
 ## Deploy
 

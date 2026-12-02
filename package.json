@@ -2,16 +2,38 @@
   "name": "paisa-wapas",
   "version": "0.1.0",
   "private": true,
-  "description": "Check whether your bank owes you compensation for a failed UPI, ATM, IMPS or card transaction under RBI rules, and get a ready-to-send complaint.",
+  "description": "Check whether your bank owes you RBI compensation for a failed UPI, ATM, IMPS or card transaction, and get a ready-to-send complaint.",
+  "keywords": [
+    "rbi",
+    "upi",
+    "atm",
+    "failed-transaction",
+    "compensation",
+    "india",
+    "banking",
+    "complaint"
+  ],
+  "homepage": "https://github.com/sunilsk17/paisa-wapas#readme",
+  "bugs": "https://github.com/sunilsk17/paisa-wapas/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sunilsk17/paisa-wapas.git"
+  },
+  "license": "MIT",
+  "author": "Sunil Kumar",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 4174 --strictPort",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "vitest run",
+    "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm test && npm run build && playwright test"
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build && npm run test:e2e"
   },
   "engines": {
     "node": ">=22.12"
@@ -21,14 +43,23 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/vite": "^4.3.4",
     "@types/node": "^22.20.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.2.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.1",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4.3.4",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
     "vite": "^7.3.7",
     "vitest": "^5.1.0"
   }

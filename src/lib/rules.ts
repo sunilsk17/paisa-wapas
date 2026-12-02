@@ -9,7 +9,8 @@
  */
 
 export const CIRCULAR = {
-  title: "Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems",
+  title:
+    "Harmonisation of Turn Around Time (TAT) and customer compensation for failed transactions using authorised Payment Systems",
   ref: "RBI/2019-20/67 · DPSS.CO.PD No.629/02.01.014/2019-20",
   date: "20 September 2019",
   url: "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11693",
@@ -37,13 +38,15 @@ export const RULES: Rule[] = [
     label: "UPI payment to a person: money debited, but they did not get it",
     incident: "Account debited but the beneficiary account is not credited (transfer of funds).",
     tatDays: 1,
-    action: "If unable to credit the beneficiary account, auto reversal by the beneficiary bank latest on T + 1 day.",
+    action:
+      "If unable to credit the beneficiary account, auto reversal by the beneficiary bank latest on T + 1 day.",
   },
   {
     id: "upi-merchant",
     system: "UPI",
     label: "UPI payment to a shop or app: money debited, payment shows failed",
-    incident: "Account debited but transaction confirmation not received at merchant location (payment to merchant).",
+    incident:
+      "Account debited but transaction confirmation not received at merchant location (payment to merchant).",
     tatDays: 5,
     action: "Auto-reversal within T + 5 days.",
   },
@@ -61,13 +64,15 @@ export const RULES: Rule[] = [
     label: "IMPS transfer: money debited, but the other account was not credited",
     incident: "Account debited but the beneficiary account is not credited.",
     tatDays: 1,
-    action: "If unable to credit the beneficiary account, auto reversal by the beneficiary bank latest on T + 1 day.",
+    action:
+      "If unable to credit the beneficiary account, auto reversal by the beneficiary bank latest on T + 1 day.",
   },
   {
     id: "card-pos",
     system: "Card",
     label: "Card swipe or tap in a shop: money debited, but no charge slip",
-    incident: "Point of Sale (card present), including cash at PoS: account debited but confirmation not received at merchant location.",
+    incident:
+      "Point of Sale (card present), including cash at PoS: account debited but confirmation not received at merchant location.",
     tatDays: 5,
     action: "Auto-reversal within T + 5 days.",
   },
@@ -75,7 +80,8 @@ export const RULES: Rule[] = [
     id: "card-online",
     system: "Card",
     label: "Card payment online: money debited, but the order or payment failed",
-    incident: "Card not present (e-commerce): account debited but confirmation not received at merchant's system.",
+    incident:
+      "Card not present (e-commerce): account debited but confirmation not received at merchant's system.",
     tatDays: 5,
     action: "Auto-reversal within T + 5 days.",
   },
@@ -85,7 +91,8 @@ export const RULES: Rule[] = [
     label: "Card-to-card transfer: debited, but the other card was not credited",
     incident: "Card account debited but the beneficiary card account not credited.",
     tatDays: 1,
-    action: "Transaction to be reversed latest within T + 1 day, if credit is not effected to the beneficiary account.",
+    action:
+      "Transaction to be reversed latest within T + 1 day, if credit is not effected to the beneficiary account.",
   },
   {
     id: "nach-revoked",
@@ -123,7 +130,8 @@ export const RULES: Rule[] = [
     id: "wallet-on-us",
     system: "Wallet / prepaid card",
     label: "Wallet or prepaid card (same provider): debited, but not credited or the shop did not get it",
-    incident: "On-us transaction: beneficiary's PPI not credited, or PPI debited but transaction confirmation not received at merchant location.",
+    incident:
+      "On-us transaction: beneficiary's PPI not credited, or PPI debited but transaction confirmation not received at merchant location.",
     tatDays: 1,
     action: "Reversal effected in the remitter's account within T + 1 day.",
   },
@@ -187,8 +195,10 @@ export class InputError extends Error {}
  */
 export function assess(rule: Rule, txnDay: number, reversalDay: number | null, today: number): Outcome {
   if (txnDay > today) throw new InputError("The transaction date is in the future.");
-  if (reversalDay !== null && reversalDay < txnDay) throw new InputError("The money cannot come back before the transaction date.");
-  if (reversalDay !== null && reversalDay > today) throw new InputError("The date the money came back is in the future.");
+  if (reversalDay !== null && reversalDay < txnDay)
+    throw new InputError("The money cannot come back before the transaction date.");
+  if (reversalDay !== null && reversalDay > today)
+    throw new InputError("The date the money came back is in the future.");
   const dueDay = txnDay + rule.tatDays;
   const end = reversalDay ?? today;
   const daysLate = Math.max(0, end - dueDay);

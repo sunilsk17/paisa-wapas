@@ -15,7 +15,8 @@ export interface LetterInput {
 const or = (v: string | undefined, fallback: string) => (v && v.trim() ? v.trim() : fallback);
 
 export function letterSubject(i: LetterInput): string {
-  const what = i.reversalDay === null ? "Failed transaction not reversed" : "Compensation for delayed reversal";
+  const what =
+    i.reversalDay === null ? "Failed transaction not reversed" : "Compensation for delayed reversal";
   return `${what}: ${i.rule.system} transaction of ${prettyDay(i.txnDay)}${i.reference ? `, ref ${i.reference.trim()}` : ""}`;
 }
 
@@ -25,7 +26,9 @@ export function letterBody(i: LetterInput): string {
   const lines: string[] = [];
   lines.push(`Dear Grievance Redressal Officer, ${or(i.bank, "[Bank name]")},`, "");
   const acct = i.accountLast4 ? ` from my account ending ${i.accountLast4.trim()}` : "";
-  const amount = i.amount ? ` of ${i.amount.trim().startsWith("₹") ? i.amount.trim() : "₹" + i.amount.trim()}` : "";
+  const amount = i.amount
+    ? ` of ${i.amount.trim().startsWith("₹") ? i.amount.trim() : "₹" + i.amount.trim()}`
+    : "";
   lines.push(
     `On ${prettyDay(i.txnDay)}, a ${rule.system} transaction${amount}${acct} failed: ${rule.incident.charAt(0).toLowerCase()}${rule.incident.slice(1)}` +
       (i.reference ? ` Transaction reference (UTR/RRN): ${i.reference.trim()}.` : ""),

@@ -16,12 +16,18 @@ test("late UPI reversal: ₹100 per day and a ready complaint", async ({ page })
   await expect(page.getByTestId("result")).toContainText("3 days late × ₹100. The deadline was 2 Nov 2026.");
   await page.getByTestId("detail-bank").fill("Example Bank");
   await page.getByTestId("detail-reference").fill("412345678901");
-  await expect(page.getByTestId("letter-subject")).toHaveText("Compensation for delayed reversal: UPI transaction of 1 Nov 2026, ref 412345678901");
-  await expect(page.getByTestId("letter-body")).toContainText("Dear Grievance Redressal Officer, Example Bank,");
+  await expect(page.getByTestId("letter-subject")).toHaveText(
+    "Compensation for delayed reversal: UPI transaction of 1 Nov 2026, ref 412345678901",
+  );
+  await expect(page.getByTestId("letter-body")).toContainText(
+    "Dear Grievance Redressal Officer, Example Bank,",
+  );
   await expect(page.getByTestId("letter-body")).toContainText("credit ₹300 (3 × ₹100)");
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download").click()]);
   expect(download.suggestedFilename()).toBe("complaint-2026-11-01.txt");
-  expect(readFileSync((await download.path())!, "utf8")).toContain("Subject: Compensation for delayed reversal");
+  expect(readFileSync((await download.path())!, "utf8")).toContain(
+    "Subject: Compensation for delayed reversal",
+  );
 });
 
 test("ATM money not back: compensation keeps growing", async ({ page }) => {
@@ -59,13 +65,19 @@ test("nothing is sent over the network while you use it", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", (r) => requests.push(r.url()));
   await page.getByTestId("txn-date").fill("2026-11-01");
-  await page.getByTestId("detail-name").fill("Asha Secretname").catch(() => {});
+  await page
+    .getByTestId("detail-name")
+    .fill("Asha Secretname")
+    .catch(() => {});
   await page.getByTestId("detail-bank").fill("Example Bank");
   expect(requests).toEqual([]);
 });
 
 test("no horizontal page scroll", async ({ page }) => {
   await page.getByTestId("txn-date").fill("2026-10-25");
-  const [scrollWidth, width] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  const [scrollWidth, width] = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    window.innerWidth,
+  ]);
   expect(scrollWidth).toBeLessThanOrEqual(width);
 });
