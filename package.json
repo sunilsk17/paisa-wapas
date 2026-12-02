@@ -1,6 +1,6 @@
 {
   "name": "paisa-wapas",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Check whether your bank owes you RBI compensation for a failed UPI, ATM, IMPS or card transaction, and get a ready-to-send complaint.",
   "keywords": [
