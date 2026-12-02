@@ -42,3 +42,6 @@ All notable changes to this project are listed here. The format follows
 - First version: deadlines and ₹100-a-day compensation for failed UPI, ATM, IMPS, card, NACH, APBS,
   AePS and wallet transactions under RBI's 2019 circular, and a complaint letter to copy, email or
   download.
+
+[1.0.0]: https://github.com/sunilsk17/paisa-wapas/compare/v0.1.0...v1.0.0
+[0.1.0]: https://github.com/sunilsk17/paisa-wapas/releases/tag/v0.1.0
